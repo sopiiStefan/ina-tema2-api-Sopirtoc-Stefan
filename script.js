@@ -68,8 +68,24 @@ async function genereaza() {
     status: $("status").value,
   });
 
-  seteazaIncarcare(true);
   $("eroare").hidden = true;
+  $("cautare").classList.remove("invalid");
+
+  // Fără nume nu trimitem nicio cerere
+  if (!$("cautare").value.trim()) {
+    const mesaj = "Introdu numele unui personaj.";
+    console.error("[API] Eroare la preluare:", new Error(mesaj));
+    $("cautare").classList.add("invalid");
+    $("cautare").focus();
+    $("card").hidden = true;
+    $("titlu").textContent = "Lipsește numele";
+    $("subtitlu").textContent = "Scrie un nume și încearcă din nou.";
+    $("eroare").textContent = mesaj;
+    $("eroare").hidden = false;
+    return;
+  }
+
+  seteazaIncarcare(true);
 
   try {
     // 1. Prima cerere spune câte pagini de rezultate există
