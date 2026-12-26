@@ -16,6 +16,7 @@ input, select, button { font: inherit; padding: 10px 14px; border-radius: 8px; b
 label input, label select { display: block; width: 100%; margin-top: 4px; }
 button { background: #7ee04a; color: #10210b; font-weight: bold; cursor: pointer; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+input.invalid { outline: 3px solid #ff5c5c; background: #ffe1e1; }
 :disabled { opacity: .6; cursor: wait; }
 
 #incarcare { color: #7ee04a; font-weight: bold; }
