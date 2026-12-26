@@ -1,22 +1,106 @@
 <!DOCTYPE html>
 <html lang="ro">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Personaj aleator din Rick and Morty</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personaje Rick and Morty</title>
+<style>
+  :root { --bg:#eef6f2; --card:#fff; --text:#14252b; --accent:#1f7a4d; --on:#fff; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#101f26; --card:#1a3039; --text:#e6f4ee; --accent:#97e86b; --on:#10240f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; background:var(--bg); color:var(--text); font-family:"Trebuchet MS", sans-serif; }
+  main { max-width:900px; margin:auto; }
+  .cautare { display:flex; gap:8px; }
+  input, button { font:inherit; padding:10px 14px; border-radius:8px; border:2px solid var(--accent); }
+  input { flex:1; min-width:0; background:var(--card); color:var(--text); }
+  button { background:var(--accent); color:var(--on); cursor:pointer; }
+  #rezultate { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:16px; }
+  article { background:var(--card); border-radius:12px; overflow:hidden; }
+  article img { width:100%; display:block; }
+  article h2, article p { margin:8px 12px; }
+  article h2 { font-size:1.1rem; }
+</style>
 </head>
 <body>
-  <main>
-    <h1>Cine iese din portal?</h1>
-    <div class="portal"><img id="imagine" alt="" hidden></div>
-    <div aria-live="polite">
-      <h2 id="nume">Niciun personaj încă</h2>
-      <p id="detalii">Apasă butonul ca să deschizi portalul.</p>
-    </div>
-    <button id="buton" type="button">Arată un personaj</button>
-  </main>
+<main>
+  <h1>Personaje Rick and Morty</h1>
 
-  <script src="script.js"></script>
+  <div class="cautare">
+    <!-- Elementul 1: câmpul de căutare -->
+    <input id="cautare" type="search" placeholder="Nume, de ex. Rick" aria-label="Numele personajului">
+    <!-- Elementul 2: butonul -->
+    <button id="buton">Caută</button>
+  </div>
+
+  <!-- Elementul 3: mesajul de stare -->
+  <p id="mesaj" aria-live="polite"></p>
+
+  <!-- Elementul 4: containerul cu rezultate -->
+  <section id="rezultate"></section>
+</main>
+
+<script>
+  const input = document.getElementById("cautare");
+  const buton = document.getElementById("buton");
+  const mesaj = document.getElementById("mesaj");
+  const rezultate = document.getElementById("rezultate");
+
+  let ultimaCerere = 0;
+
+  async function cautaPersonaje() {
+    const cerere = ++ultimaCerere;
+    const nume = input.value.trim();
+    mesaj.textContent = "Se încarcă...";
+    rezultate.replaceChildren();
+
+    try {
+      const url = "https://rickandmortyapi.com/api/character/?name=" + encodeURIComponent(nume);
+      const raspuns = await fetch(url);
+      if (cerere !== ultimaCerere) return;
+
+      if (raspuns.status === 404) {
+        mesaj.textContent = "Nu am găsit niciun personaj. Încearcă alt nume.";
+        return;
+      }
+      if (!raspuns.ok) throw new Error(raspuns.status);
+
+      const date = await raspuns.json();
+      if (cerere !== ultimaCerere) return;
+
+      date.results.forEach(afiseazaPersonaj);
+      mesaj.textContent = `Afișate ${date.results.length} din ${date.info.count} personaje.`;
+    } catch (eroare) {
+      if (cerere === ultimaCerere) {
+        mesaj.textContent = "Nu s-au putut încărca datele. Verifică internetul și încearcă din nou.";
+      }
+    }
+  }
+
+  function afiseazaPersonaj(p) {
+    const card = document.createElement("article");
+
+    const img = document.createElement("img");
+    img.src = p.image;
+    img.alt = p.name;
+
+    const titlu = document.createElement("h2");
+    titlu.textContent = p.name;
+
+    const detalii = document.createElement("p");
+    detalii.textContent = `${p.species}, status: ${p.status}`;
+
+    card.append(img, titlu, detalii);
+    rezultate.append(card);
+  }
+
+  buton.addEventListener("click", cautaPersonaje);
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") cautaPersonaje();
+  });
+
+  cautaPersonaje(); // încarcă personaje la deschiderea paginii
+</script>
 </body>
 </html>

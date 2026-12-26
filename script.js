@@ -1,51 +1,71 @@
-const API = "https://rickandmortyapi.com/api/character";
+const input = document.getElementById("cautare");
 const buton = document.getElementById("buton");
-const imagine = document.getElementById("imagine");
-const nume = document.getElementById("nume");
-const detalii = document.getElementById("detalii");
-const statusuri = { Alive: "În viață", Dead: "Mort", unknown: "Necunoscut" };
-let total = 0; // numărul de personaje, cerut o singură dată
+const mesaj = document.getElementById("mesaj");
+const rezultate = document.getElementById("rezultate");
 
-async function cere(url) {
-  console.log("Trimit cererea:", url);
-  const raspuns = await fetch(url);
-  console.log("Răspuns primit:", raspuns.status, "ok:", raspuns.ok);
-  // fetch nu aruncă eroare la 404 sau 500, de aceea verificăm response.ok
-  if (!raspuns.ok) throw new Error("Eroare HTTP " + raspuns.status);
-  const date = await raspuns.json();
-  console.log("Date JSON:", date);
-  return date;
+let ultimaCerere = 0;
+
+// Pornește sau oprește starea de Loading
+function seteazaLoading(seIncarca) {
+  buton.disabled = seIncarca;
+  buton.textContent = seIncarca ? "Se încarcă..." : "Caută";
+  if (seIncarca) mesaj.textContent = "Se încarcă...";
 }
 
-async function afiseazaPersonaj() {
-  console.log("Buton apăsat");
-  buton.disabled = true;
-  buton.textContent = "Se încarcă...";
-  try {
-    if (!total) total = (await cere(API)).info.count;
-    const id = Math.floor(Math.random() * total) + 1;
-    console.log("ID ales:", id, "din", total);
-    const p = await cere(`${API}/${id}`);
+async function cautaPersonaje() {
+  const cerere = ++ultimaCerere; // ignorăm răspunsurile cererilor mai vechi
+  const nume = input.value.trim();
 
-    imagine.src = p.image;
-    imagine.alt = p.name;
-    imagine.hidden = false;
-    nume.textContent = p.name;
-    detalii.innerText =
-      `Status: ${statusuri[p.status] ?? p.status}\n` +
-      `Specie: ${p.species}\n` +
-      `Locație: ${p.location.name}`;
-    console.log("Personaj afișat:", p.name);
+  console.log("Pornire: caut personaje", nume || "(toate)");
+  seteazaLoading(true);
+  rezultate.replaceChildren();
+
+  try {
+    const url = "https://rickandmortyapi.com/api/character/?name=" + encodeURIComponent(nume);
+    const raspuns = await fetch(url);
+
+    // API-ul răspunde cu 404 când nu există niciun rezultat
+    if (raspuns.status === 404) throw new Error("NEGASIT");
+    if (!raspuns.ok) throw new Error("Eroare HTTP " + raspuns.status);
+
+    const date = await raspuns.json();
+    if (cerere !== ultimaCerere) return;
+
+    date.results.forEach(afiseazaPersonaj);
+    mesaj.textContent = `Afișate ${date.results.length} din ${date.info.count} personaje.`;
+    console.log("Succes: am primit", date.results.length, "personaje");
   } catch (eroare) {
-    console.error(eroare);
-    imagine.hidden = true;
-    nume.textContent = "Portalul nu s-a deschis";
-    detalii.textContent = "Verifică conexiunea la internet și încearcă din nou.";
+    if (cerere !== ultimaCerere) return;
+
+    console.log("Eroare:", eroare.message);
+    mesaj.textContent = eroare.message === "NEGASIT"
+      ? "Nu am găsit niciun personaj. Încearcă alt nume."
+      : "Nu s-au putut încărca datele. Verifică internetul și încearcă din nou.";
   } finally {
-    console.log("Cerere încheiată");
-    buton.disabled = false;
-    buton.textContent = "Arată alt personaj";
+    if (cerere === ultimaCerere) seteazaLoading(false);
   }
 }
 
-buton.addEventListener("click", afiseazaPersonaj);
+function afiseazaPersonaj(p) {
+  const card = document.createElement("article");
+
+  const img = document.createElement("img");
+  img.src = p.image;
+  img.alt = p.name;
+
+  const titlu = document.createElement("h2");
+  titlu.textContent = p.name;
+
+  const detalii = document.createElement("p");
+  detalii.textContent = `${p.species}, status: ${p.status}`;
+
+  card.append(img, titlu, detalii);
+  rezultate.append(card);
+}
+
+buton.addEventListener("click", cautaPersonaje);
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") cautaPersonaje();
+});
+
+cautaPersonaje(); // încarcă personaje la deschiderea paginii
